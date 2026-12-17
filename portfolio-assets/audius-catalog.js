@@ -102,5 +102,8 @@
     obs.observe($('sketch-band'));
   }else discover();
   hint.textContent='Audius · millions of tracks · no login';
+  hint.dataset.ready='true';
+  // Preserve any query typed while the initial scripts were still loading on slow connections.
+  if(search.value.trim()||document.activeElement===search)schedule(true);
 })();
 
