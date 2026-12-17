@@ -1,43 +1,536 @@
-<!DOCTYPE html>
-<html>
+<!doctype html><html lang="en" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="google" content="notranslate"><meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;sha256-rJ20QkqeH0SFLU9/41W51xvn/yYRE74EWu+C0xLhpto=&#x27;; style-src &#x27;unsafe-inline&#x27; https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://isaacmeadowcroft.github.io data:; connect-src https://raw.githubusercontent.com; base-uri https://isaacmeadowcroft.github.io; form-action &#x27;none&#x27;"><title>Isaac Meadowcroft — English résumé</title><base href="https://isaacmeadowcroft.github.io/Isaac-CV-2021/"><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato:400,300,700"><style id="upstream-css">.contact-info {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
 
-<head>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@500&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css">
-</head>
+.contact-container {
+    display: flex;
+    align-items: center;
+}
 
-<body>
+.icon {
+    color: #54AFE4;
+    margin-right: 10px;
+    margin-left: 20px;
+    font-size: 15px;
+}
 
-    <div class="topnav" id="myTopnav">
-        <a href="javascript:void(0);" class="icon" onclick="myFunction()">
-            <i class="fa fa-bars"></i>
-        </a>
-        <a href="index.html">Home</a>
-        <a href="#news">About</a>
-        <a href="#contact">Experience</a>
-        <a href="#about">Contact</a>
-        <a href="resume.html">Resume</a>
+.company-name {
+    display: flex;
+    align-items: center;
+}
+
+.job-title {
+    font-weight: 500;
+    color: black;
+}
+
+.name {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.duration {
+    color: rgb(124, 121, 121);
+    font-weight: 300;
+}
+
+.company-logo {
+    padding-right: 10px;
+    width: 20px;
+}
+
+.company-logo>img {
+    width: 100%;
+}
+
+.cont {
+    text-decoration: none;
+    font-style: normal;
+}
+
+.university-container,
+.project-container {
+    display: flex;
+    align-items: center;
+}
+
+.university-img {
+    width: 25px;
+    margin-right: 15px;
+}
+
+.project-img {
+    width: 33px;
+    margin-left: 2px;
+    margin-right: 5px;
+}
+
+.project-img>i {
+    font-size: 20px;
+}
+
+.university-img>img {
+    width: 100%;
+}
+
+body {
+    background: #eee;
+    font-family: 'Lato', sans-serif;
+    font-weight: 400;
+    color: #222;
+    font-size: 14px;
+    line-height: 26px;
+    margin: 0px;
+}
+
+.resume {
+    width: 800px;
+    height: 1170px;
+    background: #fff;
+    padding: 40px;
+}
+
+.header {
+    margin-bottom: 0px;
+}
+
+.full-name {
+    font-size: 40px;
+    align-items: center;
+    display: flex;
+    justify-content: center;
+    text-transform: uppercase;
+    margin-bottom: 15px;
+    padding-top: 15px;
+}
+
+.first-name {
+    font-weight: 400;
+    margin-right: 8px;
+}
+
+.last-name {
+    font-weight: 300;
+}
+
+.email,
+.phone {
+    color: #999;
+    font-weight: 300;
+}
+
+.separator {
+    height: 10px;
+    display: inline-block;
+    border-left: 2px solid #999;
+    margin: 0px 10px;
+}
+
+.position {
+    font-weight: bold;
+    display: inline-block;
+    margin-right: 10px;
+    text-decoration: underline;
+}
+
+.details {
+    margin-top: 20px;
+    line-height: 20px;
+}
+
+.section {
+    margin-bottom: 15px;
+    padding-top: 15px;
+}
+
+.section:last-of-type {
+    margin-bottom: 0px;
+}
+
+.section__title {
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: #54AFE4;
+    font-weight: bold;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+}
+
+.section__list-item {
+    margin-top: 14px;
+    margin-bottom: 20px;
+    height: 90px;
+}
+
+.education__list-item,
+.project__list-item {
+    display: flex;
+    align-items: center;
+    margin-top: 14px;
+    margin-bottom: 20px;
+    height: 35px;
+}
+
+#mcgill {
+    height: 70px;
+}
+
+.section__list-item:last-of-type {
+    height: 75px;
+    margin-bottom: 0;
+}
+
+.left,
+.right,
+.education-right {
+    vertical-align: top;
+    display: inline-block;
+    height: 100%;
+}
+
+.left {
+    width: 25%;
+}
+
+.education-right,
+.project-right {
+    color: black;
+    font-size: 12px;
+    font-weight: 300;
+    width: 74%;
+    display: flex;
+}
+
+.education-subject {
+    width: 80%;
+    text-align: left;
+    display: flex;
+    justify-content: left;
+    align-items: center;
+    font-size: 12px;
+}
+
+.education-grade {
+    display: flex;
+    align-items: top;
+    justify-content: flex-end;
+    width: 20%;
+    font-size: 12px;
+}
+
+.grade {
+    font-weight: 400;
+    margin: 0px;
+    padding: 0px;
+}
+
+.right {
+    color: black;
+    font-size: 12px;
+    font-weight: 300;
+    text-align: left;
+    width: 74%;
+}
+
+.right>ul {
+    margin-top: 0px;
+}
+
+a {
+    text-decoration: none;
+    color: #000;
+}
+
+a:hover {
+    text-decoration: underline;
+    font-style: italic;
+    color: #000;
+}
+
+.skills {
+    font-weight: 300;
+    font-size: 12px;
+    display: flex;
+}
+
+.skills>ul {
+    padding: 0px;
+    padding-left: 20px;
+    margin: 0px;
+}
+
+.skills>ul:last-of-type {
+    margin-left: 40px;
+}
+</style><style>html,body{margin:0;background:#fff}.resume{margin:0 auto}.contact-container .icon{display:none}.contact-container{margin:0 10px}@media(max-width:760px){.resume{box-sizing:border-box;width:100%;height:auto;padding:24px 16px}.full-name{font-size:28px;flex-wrap:wrap}.contact-info{flex-wrap:wrap;gap:4px}.section__list-item,.education__list-item,.project__list-item,#mcgill{height:auto;display:block;margin:14px 0}.left,.right,.education-right,.project-right{width:100%;height:auto;display:block}.education-subject,.education-grade{width:100%;justify-content:flex-start}.right ul,.skills ul{padding-left:18px}.skills{flex-wrap:wrap}}@media print{html,body{background:#fff}.resume{width:800px;height:auto;zoom:.88;padding:20px;margin:auto}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4;margin:7mm}}</style></head><body><div class="resume">
+    <div class="header">
+        <div class="full-name">
+            <span class="first-name">Isaac</span>
+            <span class="last-name">Meadowcroft</span>
+        </div>
+
+        <div class="details">
+
+            <div class="section">
+                <div class="section__title">Experience</div>
+                <div class="section__list">
+
+                    <div class="section__list-item">
+                        <div class="left">
+                            <div class="company-name">
+                                <div class="company-logo">
+                                    <img src="meta_logo.png">
+                                </div>
+                                <div class="name">Meta</div>
+                            </div>
+                            <div class="addr">Seattle, WA</div>
+                            <div class="job-title"> Software Engineer</div>
+                            <div class="duration">April 2022 - present</div>
+                        </div>
+                        <div class="right">
+                            <ul>
+                                <li>Oversaw the complete lifecycle of bringing new in-call experiences to Messenger iOS and Android</li>
+                                <li>Conducted large-scale UI experiments to analyze user-impact of different features and designs</li>
+                                <li>Improved code-quality by expanding code-coverage of tests and spearheading a major code refactor</li>
+                                <li>Worked extensively with Meta's bleeding-egde internal server-driven product development framework</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="section__list-item">
+                        <div class="left">
+                            <div class="company-name">
+                                <div class="company-logo">
+                                    <img src="microsoft_logo.png">
+                                </div>
+                                <div class="name">Microsoft</div>
+                            </div>
+                            <div class="addr">Vancouver, BC</div>
+                            <div class="job-title"> Garage Developer Intern</div>
+                            <div class="duration">May 2021 - Aug 2021</div>
+                        </div>
+                        <div class="right">
+                            <ul>
+                                <li>Implemented new Microsoft Teams for Life feature on desktop enabling chat users to view/share live location</li>
+                                <li>Created React/TypeScript components for dynamic sidebar and used the Azure Maps API to create map view</li>
+                                <li>Learned how to manage ambiguity when thrown into a legacy code base with millions of lines of code</li>
+                                <li>Applied Agile methodology to the development cycle and adapted to changes in consumer/stakeholder needs</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="section__list-item">
+                        <div class="left">
+                            <div class="company-name">
+                                <div class="company-logo">
+                                    <img src="ericsson_logo.jpg">
+                                </div>
+                                <div class="name">Ericsson</div>
+                            </div>
+                            <div class="addr">Montreal, QC</div>
+                            <div class="job-title"> Backend Developer Intern</div>
+                            <div class="duration">May 2020 - Aug 2020</div>
+                        </div>
+                        <div class="right">
+                            <ul>
+                                <li>Implemented zero-downtime solution for upgrading from Postgres 9 to 12 using EDB Replication Server</li>
+                                <li>Integrated Jenkins pipeline with Bitbucket, SonarQube static analysis, and JFrog Xray vulnerability scan</li>
+                                <li>Fixed MongoDB database query bug in Java-based customer support web application backend</li>
+                                <li>Debugged the Rest API of a customer support web application using Postman</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="section__list-item">
+                        <div class="left">
+                            <div class="company-name">
+                                <div class="company-logo">
+                                    <img src="mcgill_logo.png">
+                                </div>
+                                <div class="name">McGill</div>
+                            </div>
+                            <div class="addr">Montreal, QC</div>
+                            <div class="job-title">CS Teaching Assistant</div>
+                            <div class="duration">Jan 2020 - Dec 2021</div>
+                        </div>
+                        <div class="right">
+                            <ul>
+                                <li>Awarded a Teaching Assistantship for <i>Intro to Computer Science</i>, supervised by Prof. Giulia Alberini</li>
+                                <li>Held weekly office hours discussing Big O notation, data structures, and Object-Oriented Programming</li>
+                                <li>Wrote quiz questions, held tutorials, graded code demos, and answered discussion board questions</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section__title">Education</div>
+                <div class="section__list">
+
+                    <div class="education__list-item" id="mcgill">
+                        <div class="left">
+                            <div class="university-container">
+                                <div class="university-img">
+                                    <img src="mcgill.png">
+                                </div>
+                                <div class="university-info">
+                                    <div class="name">McGill University</div>
+                                    <div class="duration">Aug 2018 - Dec 2021</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="education-right">
+                            <div class="education-subject">
+                                <ul>
+                                    <li>B.Sc. in Honors Computer Science (Dean's Honor List, First-Class Honors) </li>
+                                    <li>2020-2021 Mr. Keung and Mrs. Bing Memorial Scholarship ($1970)</li>
+                                    <li>2020-2021 MES Excellence Bursary for Computer Science ($1000)</li>
+                                    <li>2020-2021 Wing Hing Chan Scholarship in Science ($500)
+                                </li></ul>
+                            </div>
+                            <div class="education-grade">
+                                <div class="grade">GPA: 3.85 / 4.00</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="education__list-item">
+                        <div class="left">
+                            <div class="university-container">
+                                <div class="university-img">
+                                    <img src="Marianopolis.png">
+                                </div>
+                                <div class="university-info">
+                                    <div class="name">Marianopolis College</div>
+                                    <div class="duration">Aug 2016 - June 2018</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="education-right">
+                            <div class="education-subject">
+                                <ul>
+                                    <li>Pure and Applied Science DEC</li>
+                                    <li>Dean's List (2016-2018)</li>
+                                </ul>
+                            </div>
+                            <div class="education-grade">
+                                <div class="grade">R-Score: 36</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section__title">Projects</div>
+                <div class="section__list">
+
+                    <div class="project__list-item">
+                        <div class="left">
+                            <div class="project-container">
+                                <div class="project-img">
+                                    <i class="fas fa-camera"></i>
+                                </div>
+                                <div class="project-info">
+                                    <div class="name">Art Store</div>
+                                    <a href="https://bit.ly/3yYKeLO" class="duration">https://bit.ly/3yYKeLO</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="project-right">
+                            <ul>
+                                <li>Working progress art store which gets shop items from MongoDB Atlas database</li>
+                                <li>Built using NodeJS, ExpressJS, React, TypeScript, Bootstrap, and backend hosted on Heroku</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="project__list-item">
+                        <div class="left">
+                            <div class="project-container">
+                                <div class="project-img">
+                                    <i class="fas fa-music"></i>
+                                </div>
+                                <div class="project-info">
+                                    <div class="name">Mini Ear Trainer</div>
+                                    <a href="https://bit.ly/3ywJ49U" class="duration">https://bit.ly/3ywJ49U</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="project-right">
+                            <ul>
+                                <li>Created a Python ear training app that allows users to train their ears using a piano GUI</li>
+                                <li>Used Tkinter module for GUI, _thread module for threading, and wave module to trim/concatenate .wav files</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="project__list-item">
+                        <div class="left">
+                            <div class="project-container">
+                                <div class="project-img">
+                                    <i class="fas fa-globe"></i>
+                                </div>
+                                <div class="project-info">
+                                    <div class="name">Website</div>
+                                    <a href="https://bit.ly/3fb4Hos" class="duration">https://bit.ly/3fb4Hos</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="project-right">
+                            <ul>
+                                <li>Designed and developed a personal portfolio website</li>
+                                <li>Coded in HTML, CSS, JavaScript, and JQuery, and hosted on GitHub Pages</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="project__list-item">
+                        <div class="left">
+                            <div class="project-container">
+                                <div class="project-img">
+                                    <i class="far fa-file"></i>
+                                </div>
+                                <div class="project-info">
+                                    <div class="name">Resume</div>
+                                    <a href="https://bit.ly/3rjdCc2" class="duration">https://bit.ly/3rjdCc2</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="project-right">
+                            <ul>
+                                <li>Designed and developed my resume</li>
+                                <li>Coded in HTML and CSS</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section__title">Skills</div>
+                <div class="skills">
+                    <ul>
+                        <li>Languages: Java, Python, C, PHP, SQL, Bash, OCaml, MATLAB, MIPS</li>
+                        <li>Web Development: JavaScript, React, HTML, CSS, JQuery, AngularJS</li>
+                        <li>Software Tools: Git, Jenkins, JUnit, Gerrit, Makefile, Gprof</li>
+                    </ul>
+                    <ul>
+                        <li>Databases: PostgreSQL, MongoDB, EDB Postgres</li>
+                        <li>Operating Systems: Windows, Linux, MacOS</li>
+                        <li>Software Management: Azure DevOps, Confluence</li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
     </div>
-    <div class="resume" id="land">
-        <iframe src="https://drive.google.com/file/d/1IltQfFWtyDYsUAu-sOEVZvN35vvCxE_P/preview"></iframe>
-    </div>
-
-    <script>
-        function myFunction() {
-            var x = document.getElementById("myTopnav");
-            if (x.className == "topnav") {
-                x.className += " responsive";
-            } else {
-                x.className = "topnav";
-            }
-        }
-    </script>
-    <script>
-        document.getElementById("land").style.marginTop=document.getElementById("myTopnav").clientHeight+"px";
-    </script>
-
-</body>
-
-</html>
+</div>
+<script>(async()=>{const cvBase='https://isaacmeadowcroft.github.io/Isaac-CV-2021/',raw='https://raw.githubusercontent.com/IsaacMeadowcroft/Isaac-CV-2021/master/';const read=async f=>{const r=await fetch(raw+f,{credentials:'omit',signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error('CV unavailable');const t=await r.text();if(t.length>262144)throw Error('CV too large');return t;};
+try{const [html,css]=await Promise.all([read('index.html'),read('styles.css')]);const doc=new DOMParser().parseFromString(html,'text/html'),root=doc.querySelector('.resume .details');if(!root)throw Error('CV not found');const tags=new Set('DIV SPAN P H1 H2 H3 H4 H5 H6 UL OL LI B STRONG EM I A IMG BR HR TABLE TBODY THEAD TR TD TH SECTION SUP SUB SMALL DL DT DD'.split(' '));function copy(n){if(n.nodeType===3)return document.createTextNode(n.textContent);if(n.nodeType!==1||!tags.has(n.tagName))return document.createDocumentFragment();const el=document.createElement(n.tagName);for(const a of ['class','id','title','alt','width','height','style'])if(n.hasAttribute(a))el.setAttribute(a,n.getAttribute(a));if(n.tagName==='A'){try{const u=new URL(n.getAttribute('href')||'',cvBase);if(['https:','mailto:','tel:'].includes(u.protocol))el.href=u.href;}catch{}el.target='_blank';el.rel='noopener noreferrer'}if(n.tagName==='IMG'){try{const u=new URL(n.getAttribute('src')||'',cvBase);if(u.origin===new URL(cvBase).origin)el.src=u.href}catch{}}for(const child of n.childNodes)el.append(copy(child));return el;}root.querySelectorAll('.contact-info,.contact-container,.phone,.email,.address,address').forEach(el=>el.remove());document.querySelector('.resume .details').replaceWith(copy(root));document.getElementById('upstream-css').textContent=css;document.documentElement.lang='en';}catch(e){/* Retain the English snapshot if source is unavailable. */}})();</script></body></html>
