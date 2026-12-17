@@ -378,10 +378,18 @@ const SketchAudio = (() => {
   let classifierPromise=null;
   async function getClassifier(){
     if(!classifierPromise)classifierPromise=(async()=>{
-      const base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@1.4.0';
-      const mod=await import(base+'/+esm');
-      const files=await mod.FilesetResolver.forAudioTasks(base+'/wasm');
-      return await mod.AudioClassifier.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite',delegate:'CPU'},maxResults:521,scoreThreshold:.002});
+      // The 1.4 runtime requires relaxed SIMD even on engines that only support standard SIMD.
+      // 0.10.32 includes both standard SIMD and scalar builds, and uses the same YAMNet model.
+      const base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@0.10.32';
+      const mod=await import(base+'/audio_bundle.mjs');
+      const resolver=mod.FilesetResolver||globalThis.FilesetResolver;
+      const files=await resolver.forAudioTasks(base+'/wasm');
+      const options={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite',delegate:'CPU'},maxResults:521,scoreThreshold:.002};
+      try{return await mod.AudioClassifier.createFromOptions(files,options);}
+      catch(error){
+        if(files.wasmBinaryPath.includes('nosimd'))throw error;
+        return await mod.AudioClassifier.createFromOptions({wasmLoaderPath:base+'/wasm/audio_wasm_nosimd_internal.js',wasmBinaryPath:base+'/wasm/audio_wasm_nosimd_internal.wasm'},options);
+      }
     })().catch(e=>{classifierPromise=null;throw e;});
     return classifierPromise;
   }
@@ -600,20 +608,21 @@ const SketchStage=(()=>{
     ctx.restore();
   }
   function draw(canvas,roster,states,time,playing){
-    const width=Math.max(240,canvas.clientWidth||600),cols=Math.min(Math.max(1,roster.length),Math.max(2,Math.floor(width/110))),rows=Math.max(1,Math.ceil(roster.length/cols)),height=Math.max(228,rows*156+38),dpr=Math.min(2,window.devicePixelRatio||1);
+    const width=Math.max(1,canvas.clientWidth||600),compact=width<500,rowHeight=compact?138:156;
+    const cols=Math.min(Math.max(1,roster.length),Math.max(1,Math.floor(width/(compact?94:110)))),rows=Math.max(1,Math.ceil(roster.length/cols)),height=Math.max(compact?178:228,rows*rowHeight+38),dpr=Math.min(compact?1.5:2,window.devicePixelRatio||1);
     if(Math.abs(canvas.clientHeight-height)>1)canvas.style.height=height+'px';
     if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
     ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
     if(!roster.length||states.every(s=>s.entered===false)){ctx.textAlign='center';ctx.font='500 14px system-ui';ctx.fillStyle='#82969d';ctx.fillText(roster.length?'Waiting for the first instrument…':'Waiting for an instrument lineup',width/2,height/2);return;}
     for(let row=0;row<rows;row++){
-      const count=Math.min(cols,roster.length-row*cols),cell=Math.min(150,width/count),y=(row+1)*156+7;
+      const count=Math.min(cols,roster.length-row*cols),cell=Math.min(compact?125:150,width/count),y=(row+1)*rowHeight+7;
       // Fixed slots keep musicians from jumping sideways when the next one arrives.
       for(let col=0;col<count;col++){const i=row*cols+col,r=roster[i],s=states[i]||{pulse:0,energy:0},x=width/2+(col-(count-1)/2)*cell;if(s.entered===false)continue;
-        ctx.save();ctx.translate(x,y);const scale=Math.min(1.06,cell/111);ctx.scale(scale,scale);
+        ctx.save();ctx.translate(x,y);const scale=Math.min(compact?.94:1.06,cell/111);ctx.scale(scale,scale);
         seed=(i+11)*99;line(-38,-2,38,-2,'#334750',1);drawMusician(r,s,time,playing,i);
         // Three small dynamic-level strokes convey the same per-player level as the pose.
         const lv=playing?(s.level??0):0;for(let b=0;b<3;b++)line(-6+b*6,25,-6+b*6,25-(4+b*2),b<lv?GREEN:'#334750',1.5);
-        ctx.restore();ctx.textAlign='center';ctx.font='500 11.5px system-ui';ctx.fillStyle=playing&&(s.level??0)>0?GREEN:'#a5b8b8';const label=r.label.length>22?r.label.slice(0,20)+'…':r.label;ctx.fillText(label,x,y+14);
+        ctx.restore();ctx.textAlign='center';ctx.font=(compact?'500 10.5px':'500 11.5px')+' system-ui';ctx.fillStyle=playing&&(s.level??0)>0?GREEN:'#a5b8b8';let label=r.label;while(label.length>2&&ctx.measureText(label).width>cell-8)label=label.slice(0,-2)+'…';ctx.fillText(label,x,y+14);
       }
     }
   }
@@ -625,7 +634,14 @@ const SketchStage=(()=>{
   const originals=JSON.parse($('band-demos').textContent),recordings=JSON.parse($('band-recordings')?.textContent||'[]'),demos=[...recordings,...originals],audio=$('band-audio'),canvas=$('band-canvas'),list=$('band-track-list'),search=$('band-search'),play=$('band-play'),seek=$('band-progress'),volume=$('band-volume'),wave=$('band-wave'),status=$('band-status'),edit=$('band-edit'),editOptions=$('band-role-options'),aiButton=$('band-analyze-demo');
   const progressBar=$('band-progressbar'),progressFill=$('band-progress-fill'),beatDots=[...$('band-beat-indicator').children];
   let current=null,mode='score',analysis=null,inference=null,performance=null,lastEntranceKey=null,roster=[],manualSet=new Set(),generation=0,objectUrl=null,bundledData=null,bundledRetry=false,dirty=true,lastFrame=-1,visible=true,loading=false,remoteAbort=null,discoverTracks=[],mediaBlob=null,blobRetry=false,remotePCM=null;
-  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)'),compact=window.matchMedia('(max-width: 760px), (max-width: 930px) and (pointer: coarse)');
+  const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const notice=$('band-play-notice'),player=$('sketch-band').querySelector('.band-performance');
+  let waveValues=[];
+  function playbackNotice(message=''){notice.hidden=!message;notice.textContent=message;play.classList.toggle('is-ready',!!message&&!play.disabled);}
+  function revealPlayer(){if(!compact.matches)return;search.blur();const id=generation;requestAnimationFrame(()=>{if(ensureCurrent(id))player.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});});}
+  function readyPlayback(autoplay=true){play.disabled=false;playbackNotice('Preview ready — tap Play to start the band.');if(autoplay&&!appleMobile)startPlayback();}
+
   const fmt=t=>{const v=Math.floor(Math.max(0,Number(t)||0));return Math.floor(v/60)+':'+String(v%60).padStart(2,'0');};
   const getBytes=b64=>Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
   function setStatus(s,error=false){status.textContent=s;status.classList.toggle('error',error);}
@@ -647,8 +663,8 @@ const SketchStage=(()=>{
   function setSrc(blob){mediaBlob=blob;blobRetry=false;audio.pause();if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(blob);bundledData=null;audio.src=objectUrl;audio.load();seek.value=0;lastFrame=-1;dirty=true;}
   function setBundledSrc(t){mediaBlob=null;blobRetry=false;audio.pause();if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;bundledData=t.audio;bundledRetry=false;audio.src=t.audio;audio.load();seek.value=0;lastFrame=-1;dirty=true;}
   function showCredit(t){const visible=t?.kind==='recording'||t?.kind==='audius';$('band-credits').hidden=!visible;if(visible){$('band-credit-text').textContent=t.kind==='audius'?t.title+' — '+t.artist+' · '+t.licenseName:t.credit;$('band-credit-source').href=t.source;$('band-credit-license').href=t.license;}}
-  function startPlayback(){if(!current||loading)return;const id=generation;if(audio.ended)audio.currentTime=0;audio.play().catch(()=>{if(ensureCurrent(id))setStatus('Ready · press Play to start.');});}
-  function paintWave(values){wave.replaceChildren();const max=Math.max(.01,...values);values.forEach(v=>{const i=document.createElement('i');i.style.height=(5+23*Math.pow(v/max,.65))+'px';wave.append(i);});}
+  function startPlayback(){if(!current||loading||play.disabled)return;const id=generation;if(audio.ended)audio.currentTime=0;try{const pending=audio.play();if(pending)pending.then(()=>{if(ensureCurrent(id)&&!audio.paused)playbackNotice();}).catch(e=>{if(!ensureCurrent(id)||e.name==='AbortError')return;playbackNotice(e.name==='NotAllowedError'?'Preview ready — tap Play to start the band.':'Playback could not start. Tap Play to retry.');});}catch(e){if(ensureCurrent(id))playbackNotice('Playback could not start. Tap Play to retry.');}}
+  function paintWave(values){waveValues=values;const count=compact.matches?Math.min(42,values.length):values.length;const samples=Array.from({length:count},(_,i)=>{let v=0;for(let k=Math.floor(i*values.length/count);k<Math.ceil((i+1)*values.length/count);k++)v=Math.max(v,values[k]||0);return v;});wave.replaceChildren();const max=Math.max(.01,...samples);samples.forEach(v=>{const i=document.createElement('i');i.style.height=(5+23*Math.pow(v/max,.65))+'px';wave.append(i);});}
   function refreshRoster(ids,estimated=false){
     roster=ids.map(id=>A.byId[id]).filter(Boolean);manualSet=new Set(ids);
     const temporalModel=mode==='inference'?inference:mode==='recording'?current?.activityModel:null;performance=mode==='score'?null:A.performanceTimeline(analysis,temporalModel,roster,mode==='recording');
@@ -659,7 +675,7 @@ const SketchStage=(()=>{
     editOptions.querySelectorAll('input').forEach(x=>{x.checked=manualSet.has(x.value);});
     dirty=true;
   }
-  function resetState(){generation++;remoteAbort?.abort();remoteAbort=null;remotePCM=null;setBusy(false);setProgress(null);analysis=null;inference=null;performance=null;lastEntranceKey=null;loading=false;}
+  function resetState(){generation++;playbackNotice();remoteAbort?.abort();remoteAbort=null;remotePCM=null;setBusy(false);setProgress(null);analysis=null;inference=null;performance=null;lastEntranceKey=null;loading=false;}
   function chooseDemo(t,autoplay=false){
     const wasPlaying=!audio.paused;resetState();current=t;const isRecording=t.kind==='recording';mode=isRecording?'recording':'score';analysis=isRecording?t.analysis:null;
     aiButton.hidden=false;aiButton.textContent='Test AI detection';edit.hidden=true;edit.open=false;
@@ -668,6 +684,7 @@ const SketchStage=(()=>{
     refreshRoster(isRecording?t.roles:t.parts.map(p=>p.role),isRecording);paintWave(t.wave);
     showCredit(t);setStatus(isRecording?'Credited instruments · estimated rhythm · ready to play':'Original score · exact note timing');updateTrackList();play.disabled=false;
     if(autoplay||wasPlaying)startPlayback();
+    if(autoplay)revealPlayer();
     render(true);
     // Rebuild the full spectral data locally from the licensed audio rather than publishing a large spectral payload.
     if(isRecording&&t.recomputeAnalysis&&!t.analysisRecomputed){const id=generation;(async()=>{try{const r=await fetch(t.audio);if(!r.ok)throw Error('Recording unavailable');const buf=await decode(await r.arrayBuffer());const rebuilt=A.analyze(A.mono16(buf));t.analysis=rebuilt;t.analysisRecomputed=true;if(ensureCurrent(id)&&current===t&&mode==='recording'&&!loading){analysis=rebuilt;$('band-bpm').textContent='≈'+String(analysis.bpm||t.bpm);refreshRoster(t.roles,true);dirty=true;render(true);}}catch(e){/* Existing rhythm and activity data remain usable. */}})();}
@@ -680,8 +697,12 @@ const SketchStage=(()=>{
     return new Blob([arr],{type:'audio/wav'});
   }
   async function decode(bytes){
-    const C=window.AudioContext||window.webkitAudioContext;if(!C)throw new Error('This browser does not support audio decoding.');
-    const ctx=new C();try{return await ctx.decodeAudioData(bytes.slice(0));}finally{ctx.close().catch(()=>{});}
+    // Offline decoding does not require an unlocked hardware AudioContext on iOS.
+    const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext,C=window.AudioContext||window.webkitAudioContext;
+    if(!Offline&&!C)throw new Error('This browser does not support audio decoding.');
+    const ctx=Offline?new Offline(1,1,44100):new C();
+    try{return await new Promise((resolve,reject)=>{const task=ctx.decodeAudioData(bytes.slice(0),resolve,reject);if(task?.then)task.then(resolve,reject);});}
+    finally{if(typeof ctx.close==='function')ctx.close().catch(()=>{});}
   }
   function ensureCurrent(id){return id===generation;}
   async function tryClassifier(pcm,id,preserveScore){
@@ -714,7 +735,7 @@ const SketchStage=(()=>{
   async function upload(file){
     if(!file)return;if(file.size>90*1024*1024){setStatus('Choose an audio file smaller than 90 MB.',true);return;}
     resetState();const id=generation;audio.pause();showCredit(null);play.disabled=true;aiButton.hidden=true;edit.hidden=true;edit.open=false;current=null;mode='manual';refreshRoster([]);setBusy(true);setProgress(.02);setStatus('Decoding local audio…');
-    $('band-track-title').textContent=file.name.replace(/\.[^.]+$/,'');$('band-track-genre').textContent='Local audio · first 30 seconds';$('band-bpm').textContent='—';$('band-duration').textContent='0:00';updateTrackList();paintWave(Array(96).fill(.05));render(true);
+    revealPlayer();$('band-track-title').textContent=file.name.replace(/\.[^.]+$/,'');$('band-track-genre').textContent='Local audio · first 30 seconds';$('band-bpm').textContent='—';$('band-duration').textContent='0:00';updateTrackList();paintWave(Array(96).fill(.05));render(true);
     try{
       const buf=await decode(await file.arrayBuffer());if(!ensureCurrent(id))return;
       if(buf.duration<.5)throw new Error('The clip is too short.');
@@ -722,7 +743,7 @@ const SketchStage=(()=>{
       current={id:'local',title:file.name,genre:'Local audio',duration:dur};setSrc(encodeWav(buf,30));setStatus('Detecting onsets and tempo…');setProgress(.04);
       await new Promise(r=>setTimeout(r,10));if(!ensureCurrent(id))return;
       analysis=A.polishBeatAnalysis(A.analyze(pcm),current?.genre||'');$('band-bpm').textContent=analysis.bpm?'≈'+String(analysis.bpm):'—';$('band-duration').textContent=fmt(dur);paintWave(analysis.wave);play.disabled=false;edit.hidden=false;edit.open=true;
-      await tryClassifier(pcm,id,false);
+      await tryClassifier(pcm,id,false);if(ensureCurrent(id))readyPlayback(false);
     }catch(e){if(ensureCurrent(id)){setBusy(false);setProgress(null);play.disabled=true;setStatus('Could not read that audio file. Try an MP3, WAV, or M4A.',true);console.warn(e);}}
   }
 
@@ -730,7 +751,7 @@ const SketchStage=(()=>{
     if(!response.ok)throw new Error('Stream unavailable (HTTP '+response.status+')');
     const type=response.headers.get('content-type')||'';
     if(type.includes('application/json')||type.includes('text/html'))throw Error('The provider did not return audio.');
-    if(!response.body){const b=await response.arrayBuffer();if(b.byteLength>maxBytes)throw Error('Audio is too large.');return b;}
+    if(!response.body||typeof response.body.getReader!=='function'){const b=await response.arrayBuffer();if(b.byteLength>maxBytes)throw Error('Audio is too large.');return b;}
     const reader=response.body.getReader(),chunks=[];let size=0;
     try{while(size<maxBytes){if(signal.aborted)throw Error('Cancelled');const {value,done}=await reader.read();if(done)break;const part=value.subarray(0,maxBytes-size);chunks.push(part);size+=part.length;}}finally{reader.cancel().catch(()=>{});}
     if(!size)throw Error('The stream was empty.');const result=new Uint8Array(size);let p=0;for(const c of chunks){result.set(c,p);p+=c.length;}return result.buffer;
@@ -755,7 +776,7 @@ const SketchStage=(()=>{
     play.disabled=true;aiButton.hidden=true;edit.hidden=true;edit.open=false;setBusy(true);setProgress(.025);
     $('band-track-title').textContent=t.title;$('band-track-title').title=t.title;$('band-track-genre').textContent=t.artist+' · '+t.genre+' · Audius';
     $('band-bpm').textContent='—';$('band-duration').textContent='0:00';$('band-time').textContent='0:00';
-    paintWave(Array(96).fill(.05));updateTrackList();setStatus('Preparing a 30-second preview from Audius…');render(true);
+    paintWave(Array(96).fill(.05));updateTrackList();setStatus('Preparing a 30-second preview from Audius…');playbackNotice('Preparing audio and instruments…');revealPlayer();render(true);
     A.warmModel().catch(()=>{});
     try{
       const buf=await catalogBuffer(t,ctrl.signal,id);clearTimeout(timeout);if(!ensureCurrent(id))return;
@@ -767,12 +788,13 @@ const SketchStage=(()=>{
       await tryClassifier(pcm,id,false);if(!ensureCurrent(id))return;
       play.disabled=false;edit.hidden=false;
       if(inference&&!inference.lineup.length){setStatus('Rhythm ready · no instruments identified. You can select a lineup below.',true);edit.open=true;}
-      startPlayback();
-      // The model-failure message is left intact; do not manufacture a band when the classifier is unavailable.
+      // A fresh tap is needed on iOS after asynchronous fetches and model inference.
+      // Leave the model's actual result visible instead of replacing it with a playback message.
+      readyPlayback();
     }catch(e){
       if(!ensureCurrent(id))return;
       setStatus(ctrl.signal.aborted?'Audio request timed out. Select the track again or try another song.':/HTTP (401|403)/.test(String(e?.message))?'The private preview could not authenticate audio. Open the website in a separate tab and retry.':'Could not prepare this stream. '+String(e?.message||'Try again or select another Audius track.').slice(0,120),true);
-      console.warn('Sketch Band Audius audio:',e);setBusy(false);setProgress(null);play.disabled=true;edit.hidden=true;
+      console.warn('Sketch Band Audius audio:',e);setBusy(false);setProgress(null);play.disabled=true;playbackNotice();edit.hidden=true;
     }finally{clearTimeout(timeout);if(remoteAbort===ctrl)remoteAbort=null;}
   }
   function manualChange(){
@@ -786,7 +808,7 @@ const SketchStage=(()=>{
     return roster.map(r=>A.performanceState(performance,r,t));
   }
   function render(force=false){
-    const t=audio.currentTime||0,playing=!audio.paused&&!audio.ended,d=Number.isFinite(audio.duration)?audio.duration:(current?.duration||0),ratio=d?A.clamp(t/d):0,key=Math.floor(t*60);
+    const t=audio.currentTime||0,playing=!audio.paused&&!audio.ended,d=Number.isFinite(audio.duration)?audio.duration:(current?.duration||0),ratio=d?A.clamp(t/d):0,key=Math.floor(t*(compact.matches?30:60));
     if(!force&&!dirty&&key===lastFrame)return;if(!visible&&!force)return;lastFrame=key;dirty=false;
     $('band-time').textContent=fmt(t);if(d)$('band-duration').textContent=fmt(d);seek.value=Math.round(ratio*1000);wave.childNodes.forEach((el,i)=>el.classList.toggle('past',i/Math.max(1,wave.childNodes.length)<ratio));
     const states=statesAt(t);Stage.draw(canvas,roster,states,t,playing&&!reduced.matches);
@@ -796,17 +818,19 @@ const SketchStage=(()=>{
     let beat=-1;if(mode==='score'&&current?.bpm)beat=Math.floor(t*current.bpm/60)%4;else if(analysis?.beats?.length){for(let k=analysis.beats.length-1;k>=0;k--)if(analysis.beats[k]<=t){beat=k%4;break;}}
     beatDots.forEach((el,i)=>el.classList.toggle('active',playing&&i===beat));
   }
-  function updatePlay(){const p=!audio.paused&&!audio.ended;play.setAttribute('aria-label',p?'Pause track':'Play track');$('band-play-icon').innerHTML=p?'<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>':'<path d="m8 5 12 7-12 7z"/>';dirty=true;render(true);}
+  function updatePlay(){const p=!audio.paused&&!audio.ended;if(p)playbackNotice();play.setAttribute('aria-label',p?'Pause track':'Play track');$('band-play-icon').innerHTML=p?'<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>':'<path d="m8 5 12 7-12 7z"/>';dirty=true;render(true);}
   play.addEventListener('click',()=>{if(!current)return;if(audio.paused||audio.ended){startPlayback();}else audio.pause();});
   audio.addEventListener('play',updatePlay);audio.addEventListener('pause',updatePlay);audio.addEventListener('ended',updatePlay);audio.addEventListener('loadedmetadata',()=>{dirty=true;render(true);});audio.addEventListener('seeked',()=>render(true));
-  audio.addEventListener('error',async()=>{if(bundledData&&!bundledRetry){bundledRetry=true;const data=bundledData,id=generation;try{const r=await fetch(data);if(!r.ok)throw Error('Recording unavailable');const blob=await r.blob();if(!ensureCurrent(id))return;objectUrl=URL.createObjectURL(blob);audio.src=objectUrl;audio.load();setStatus('Audio ready · press Play.');return;}catch{if(!ensureCurrent(id))return;}}if(mediaBlob&&!blobRetry){blobRetry=true;const blob=mediaBlob,id=generation,reader=new FileReader();reader.onload=()=>{if(ensureCurrent(id)){audio.src=reader.result;audio.load();}};reader.onerror=()=>{if(ensureCurrent(id))setStatus('Audio playback could not start. Retry the recording.',true);};reader.readAsDataURL(blob);return;}if(current&&!loading)setStatus('Audio could not be played. Try another recording.',true);});
-  seek.addEventListener('input',()=>{const d=Number.isFinite(audio.duration)?audio.duration:current?.duration;if(d){audio.currentTime=+seek.value/1000*d;dirty=true;render(true);}});
+  audio.addEventListener('error',async()=>{if(bundledData&&!bundledRetry){bundledRetry=true;const data=bundledData,id=generation;try{const r=await fetch(data);if(!r.ok)throw Error('Recording unavailable');const blob=await r.blob();if(!ensureCurrent(id))return;objectUrl=URL.createObjectURL(blob);audio.src=objectUrl;audio.load();playbackNotice('Audio ready — tap Play.');return;}catch{if(!ensureCurrent(id))return;}}if(mediaBlob&&!blobRetry){blobRetry=true;const blob=mediaBlob,id=generation,reader=new FileReader();reader.onload=()=>{if(ensureCurrent(id)){audio.src=reader.result;audio.load();playbackNotice('Audio ready — tap Play.');}};reader.onerror=()=>{if(ensureCurrent(id))setStatus('Audio playback could not start. Retry the recording.',true);};reader.readAsDataURL(blob);return;}if(current&&!loading)setStatus('Audio could not be played. Try another recording.',true);});
+  seek.addEventListener('input',()=>{const d=Number.isFinite(audio.duration)?audio.duration:current?.duration;if(d&&audio.readyState>0){try{audio.currentTime=+seek.value/1000*d;dirty=true;render(true);}catch(e){/* Media isn't seekable yet. */}}});
   volume.addEventListener('input',()=>{audio.volume=+volume.value;});audio.volume=+volume.value;
-  $('band-file').addEventListener('change',e=>{const file=e.target.files?.[0];upload(file);e.target.value='';});aiButton.addEventListener('click',async()=>{if(current?.kind==='audius'&&remotePCM&&!loading){const id=generation;audio.pause();play.disabled=true;await tryClassifier(remotePCM,id,false);if(ensureCurrent(id)){play.disabled=false;if(inference?.lineup?.length)startPlayback();}}else analyzeDemo();});
-  if('ResizeObserver' in window)new ResizeObserver(()=>{dirty=true;render(true);}).observe(canvas.parentElement);
-  if('IntersectionObserver' in window)new IntersectionObserver(entries=>{visible=entries.some(x=>x.isIntersecting);if(visible)render(true);},{rootMargin:'140px'}).observe($('sketch-band'));
+  $('band-file').addEventListener('change',e=>{const file=e.target.files?.[0];upload(file);e.target.value='';});aiButton.addEventListener('click',async()=>{if(current?.kind==='audius'&&remotePCM&&!loading){const id=generation;audio.pause();play.disabled=true;await tryClassifier(remotePCM,id,false);if(ensureCurrent(id)){play.disabled=false;readyPlayback(!!inference?.lineup?.length);}}else analyzeDemo();});
+  if('ResizeObserver' in window){let lastWidth=-1;new ResizeObserver(()=>{const width=canvas.parentElement.clientWidth;if(width!==lastWidth){lastWidth=width;dirty=true;render(true);}}).observe(canvas.parentElement);}
+  if(compact.addEventListener)compact.addEventListener('change',()=>{if(waveValues.length)paintWave(waveValues);dirty=true;render(true);});
+  if('IntersectionObserver' in window)new IntersectionObserver(entries=>{visible=entries.some(x=>x.isIntersecting);if(visible)render(true);},{rootMargin:'140px'}).observe(player);
   if(reduced.addEventListener)reduced.addEventListener('change',()=>render(true));
-  function tick(){if(!audio.paused&&!audio.ended||dirty)render(false);requestAnimationFrame(tick);}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){dirty=true;render(true);}});
+  function tick(){if(visible&&(!audio.paused&&!audio.ended||dirty))render(false);requestAnimationFrame(tick);}
   window.SketchBandApp={
     tracks:demos.map(t=>({id:t.id,title:t.title,artist:t.artist||'Original demo',genre:t.genre,duration:t.duration,kind:t.kind||'demo',labels:(t.roles||t.parts.map(p=>p.role)).map(x=>A.byId[x]?.label||x),description:t.description||''})),
     playById(id){const t=demos.find(x=>x.id===id);if(t)chooseDemo(t,true);},

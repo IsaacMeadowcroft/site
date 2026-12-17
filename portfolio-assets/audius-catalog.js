@@ -39,7 +39,7 @@
     const h=document.createElement('strong');h.textContent=t.title;h.title=t.title;
     const sub=document.createElement('small');sub.textContent=t.artist+' · '+t.genre;sub.title=sub.textContent;info.append(h,sub);
     const tail=document.createElement('span');tail.className='band-dropdown-label';tail.textContent=isRemote?'Play '+time(Math.min(30,t.duration)):time(t.duration);
-    b.append(icon,info,tail);b.addEventListener('click',()=>{stopSearch();show(false);search.value=t.title;activePick=true;hint.textContent=isRemote?'Audius · live catalog':'Starter recording';isRemote?app.playCatalogTrack(t):app.playById(t.id);});dropdown.append(b);
+    b.append(icon,info,tail);b.addEventListener('click',()=>{stopSearch();show(false);search.value=t.title;search.blur();activePick=true;hint.textContent=isRemote?'Audius · live catalog':'Starter recording';isRemote?app.playCatalogTrack(t):app.playById(t.id);});dropdown.append(b);
   }
   function render(q,tracks=[],state='',failure=''){
     dropdown.replaceChildren();show(true);activeQuery=q;lastResults=tracks;lastState=state;
@@ -78,10 +78,10 @@
     render(q,[],'loading');hint.textContent='Searching live catalog…';timer=setTimeout(()=>run(q,token),immediate?0:350);
   }
   search.addEventListener('input',()=>schedule());
-  $('band-search-button').addEventListener('click',()=>schedule(true));
+  $('band-search-button').addEventListener('click',()=>{search.blur();schedule(true);});
   search.addEventListener('focus',()=>{if(activePick){search.select();return;}const q=search.value.trim();if(activeQuery===q&&lastState==='done')render(q,lastResults,lastState);else schedule();});
   search.addEventListener('keydown',e=>{
-    if(e.key==='Enter'){e.preventDefault();schedule(true);}
+    if(e.key==='Enter'){e.preventDefault();search.blur();schedule(true);}
     else if(e.key==='Escape'){stopSearch();show(false);}
     else if(e.key==='ArrowDown'){e.preventDefault();dropdown.querySelector('button')?.focus();}
   });
